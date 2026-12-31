@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "depths-and-pearls-classement",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // Origine du jeu : sans barre finale, sans nom de dossier, en minuscules.
+    "ORIGINE": "https://jyraf.github.io"
+  },
+  "d1_databases": [
+    {
+      "binding": "CLASSEMENT",
+      "database_name": "depths-and-pearls-classement",
+      // Numéro affiché par : npx wrangler d1 create depths-and-pearls-classement
+      "database_id": "a-remplacer",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Par adresse IP, comptée en mémoire par Cloudflare et jamais enregistrée dans la base.
+  "ratelimits": [
+    { "name": "LIMITE_ENVOI", "namespace_id": "38211", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMITE_LECTURE", "namespace_id": "38212", "simple": { "limit": 40, "period": 60 } }
+  ],
+  // Chaque lundi, efface les classements hebdomadaires de plus de 8 semaines.
+  "triggers": { "crons": ["0 4 * * 1"] },
+  "observability": { "enabled": false }
+}

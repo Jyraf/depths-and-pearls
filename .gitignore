@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.local
+.playwright-mcp/
+
+worker/node_modules
+.wrangler
+.dev.vars
+essais/
+.claude/

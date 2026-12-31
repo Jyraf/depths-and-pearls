@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Compose l'image de partage public/apercu.png : ouvrir en 1200 x 630 et capturer (voir README). -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { margin: 0; overflow: hidden; background: #0c1048; }
+      canvas { display: block; width: 1200px; height: 630px; image-rendering: pixelated; }
+      p { position: absolute; left: 62px; top: 412px; margin: 0; color: #ffffff; font: 700 27px "Cascadia Mono", Consolas, monospace; text-shadow: 0 3px #050b2c; }
+    </style>
+  </head>
+  <body>
+    <canvas width="400" height="210"></canvas>
+    <p>Descends. Esquive. Ne te retourne pas.</p>
+    <script type="module">
+      import { PLANCHES, plancheZone } from '/src/render/images.ts';
+      import { dessinerTexte } from '/src/ui/texte.ts';
+      const c = document.querySelector('canvas').getContext('2d');
+      const image = async (url) => { const i = new Image(); i.src = url; await i.decode(); return i; };
+      const zone = '/src/assets/zones/recif/';
+      const [fond, milieu, parois, sprites, commun, plongeur] = await Promise.all(
+        [`${zone}fond.png`, `${zone}milieu.png`, `${zone}parois.png`, `${zone}sprites.png`, PLANCHES.commun.url, '/src/assets/persos/plongeur-0/sprites.png'].map(image));
+      const casesPlongeur = (await import('/src/assets/persos/plongeur-0/sprites.json')).default.cases;
+      const poser = (planche, cases, nom, x, y) => {
+        const [sx, sy, l, h, ax, ay] = cases[nom];
+        c.drawImage(planche, sx, sy, l, h, Math.round(x - ax), Math.round(y - ay), l, h);
+      };
+      c.drawImage(fond, 0, 0, fond.width, fond.height, 0, 0, 400, 330);
+      c.drawImage(milieu, 135, 60, 135, 210, 265, 0, 135, 210);
+      c.drawImage(parois, 190, 700, 80, 210, 320, 0, 80, 210);
+      const recif = plancheZone('recif').cases;
+      poser(sprites, recif, 'droit1_2', 272, 118);
+      poser(plongeur, casesPlongeur, 'c14_2', 272, 160);
+      for (let k = 0; k < 6; k++) poser(commun, PLANCHES.commun.cases, 'perle0', 30 + k * 24, 178);
+      for (let k = 0; k < 5; k++) poser(commun, PLANCHES.commun.cases, k % 2 ? 'bulle1' : 'bulle0', 306 + (k % 3) * 6, 176 - k * 13);
+      let y = 40;
+      for (const mot of ['Depths', '& Pearls']) { const t = dessinerTexte(mot, 38, ['#ffffff', '#7fdcff']); c.drawImage(t, 16, y); y += 42; }
+    </script>
+  </body>
+</html>

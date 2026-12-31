@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr" class="pixel">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%VITE_TITRE%</title>
+    <meta name="description" content="%VITE_DESCRIPTION%" />
+    <meta name="theme-color" content="#050b2c" />
+    <link rel="icon" type="image/svg+xml" href="/icone.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="%VITE_TITRE%" />
+    <meta property="og:description" content="%VITE_DESCRIPTION%" />
+    <meta property="og:image" content="%VITE_URL_JEU%apercu.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="ambiance" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <main id="zone">
+      <div id="toile" aria-hidden="true"></div>
+
+      <div id="hud" hidden>
+        <p class="profondeur"><span id="profondeur"></span></p>
+        <div id="jauge" role="meter" aria-label="Distance du prédateur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17C7 16 9 11 10 3c5 3 8 8 9 14z" /></svg>
+          <div class="rail"><div id="jauge-barre"></div></div>
+        </div>
+        <div class="butin"><span id="perles-icone"></span><span id="perles"></span></div>
+        <div id="effets"></div>
+        <p id="consigne" hidden></p>
+        <div id="annonce" hidden><p id="annonce-titre"></p><p id="annonce-texte"></p></div>
+        <p id="signal" role="status" hidden></p>
+        <button id="bouton-pause" type="button" aria-label="Pause">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+        </button>
+      </div>
+
+      <section id="ecran-titre" class="ecran">
+        <h1 id="nom-jeu"></h1>
+        <p>Descends. Esquive. Ne te retourne pas.</p>
+        <div id="portrait"></div>
+        <button id="bouton-jouer" class="principal" type="button">Plonger</button>
+        <div class="etat"><span id="record-titre"></span><span id="reserve-titre"></span></div>
+        <nav class="menu" aria-label="Menu">
+          <button type="button" class="bouton" data-panneau="boutique">Boutique</button>
+          <button type="button" class="bouton" data-panneau="missions">Missions</button>
+          <button type="button" class="bouton" data-panneau="carnet">Carnet</button>
+          <button type="button" class="bouton" data-panneau="classement">Classement</button>
+          <button type="button" class="bouton large" data-panneau="options">Options et commandes</button>
+        </nav>
+      </section>
+
+      <section id="ecran-pause" class="ecran" hidden>
+        <h2 id="titre-pause"></h2>
+        <button id="bouton-reprendre" class="principal" type="button">Reprendre</button>
+        <div id="pause-missions" class="cartes"></div>
+        <div class="menu">
+          <button type="button" class="bouton" data-panneau="options">Options</button>
+          <button type="button" class="bouton" id="bouton-abandonner">Abandonner</button>
+        </div>
+      </section>
+
+      <section id="ecran-offre" class="ecran" hidden>
+        <h2 id="titre-offre"></h2>
+        <p id="offre-compte" class="score"></p>
+        <div class="rail"><div id="offre-barre"></div></div>
+        <button id="bouton-continuer" class="principal" type="button">Continuer <span id="offre-prix"></span></button>
+        <p id="offre-reserve"></p>
+        <button id="bouton-refuser" class="bouton" type="button">Non, remonter</button>
+      </section>
+
+      <section id="ecran-fin" class="ecran" hidden>
+        <h2 id="titre-fin"></h2>
+        <p id="fin-cause"></p>
+        <p id="fin-metres" class="score"></p>
+        <p id="fin-record" class="record"></p>
+        <p id="fin-rang" class="rang" role="status"></p>
+        <form id="pseudo-formulaire" hidden>
+          <input id="pseudo" type="text" minlength="3" maxlength="16" required autocomplete="off" spellcheck="false" aria-label="Pseudo" placeholder="Ton pseudo" />
+          <button type="submit" class="bouton">Envoyer</button>
+        </form>
+        <ul id="fin-gains"></ul>
+        <button id="bouton-rejouer" class="principal" type="button">Rejouer</button>
+        <div class="etat"><span>Ta réserve</span><span id="reserve-fin"></span></div>
+        <div class="menu trois">
+          <button type="button" class="bouton" data-panneau="boutique">Boutique</button>
+          <button type="button" class="bouton" data-panneau="classement">Top 100</button>
+          <button type="button" class="bouton" id="bouton-accueil">Accueil</button>
+        </div>
+      </section>
+
+      <section id="panneau" class="ecran" role="dialog" aria-labelledby="panneau-titre" hidden>
+        <header>
+          <button id="panneau-retour" class="bouton" type="button">Retour</button>
+          <h2 id="panneau-titre"></h2>
+          <span id="panneau-perles"></span>
+        </header>
+        <div id="panneau-corps" class="cartes"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
