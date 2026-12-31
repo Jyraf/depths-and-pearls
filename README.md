@@ -53,7 +53,7 @@ Sans classement, le jeu fonctionne normalement. Toutes les commandes se lancent 
 
 Offre gratuite, relevée en décembre 2026 : 100 000 requêtes par jour, 5 millions de lignes lues et 100 000 écrites par jour dans D1. Au-delà, le classement s'arrête jusqu'à minuit UTC ; le jeu garde le score et le renvoie plus tard.
 
-La documentation ne précise pas si la limite d'envois par joueur (`ratelimits`) est incluse dans l'offre gratuite. Si `deploy` la refuse, retirer ce bloc de `wrangler.jsonc` : le reste fonctionne sans.
+La limite d'envois par joueur (`ratelimits`) a été acceptée au déploiement du 31 décembre 2026. Si `deploy` la refuse un jour, retirer ce bloc de `wrangler.jsonc` : le reste fonctionne sans.
 
 En local : `npm run migrer:local`, `npm run dev`, puis `VITE_URL_CLASSEMENT=http://localhost:8787` dans un fichier `.env.local` à la racine. Windows refuse les chemins trop longs : si la base ne s'ouvre pas, placer le projet dans un dossier plus court.
 

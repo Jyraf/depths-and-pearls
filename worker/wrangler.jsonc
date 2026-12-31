@@ -12,7 +12,7 @@
       "binding": "CLASSEMENT",
       "database_name": "depths-and-pearls-classement",
       // Numéro affiché par : npx wrangler d1 create depths-and-pearls-classement
-      "database_id": "a-remplacer",
+      "database_id": "8e44d828-9114-4e2f-a6ae-4da1781b2066",
       "migrations_dir": "migrations"
     }
   ],
