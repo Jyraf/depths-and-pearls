@@ -25,7 +25,7 @@ export interface Sauvegarde {
   totaux: Record<Compteur, number>;
   carnet: string[];
   /** Gestes déjà expliqués. */
-  appris: { ruee: number; frein: number };
+  appris: { ruee: number; saut: number };
   options: { effetsReduits: boolean; musique: number; sons: number; muet: boolean };
   classement: { joueur: string; pseudo: string; attente: ScoreEnAttente | null };
 }
@@ -41,7 +41,7 @@ export function sauvegardeVierge(): Sauvegarde {
     missions: { rang: 3, actives: [0, 1, 2].map((rang) => ({ rang, progres: 0 })) },
     succes: [],
     totaux: Object.fromEntries(COMPTEURS.map((c) => [c, 0])) as Record<Compteur, number>,
-    carnet: [], appris: { ruee: 0, frein: 0 },
+    carnet: [], appris: { ruee: 0, saut: 0 },
     options: { effetsReduits: false, musique: 0.7, sons: 0.8, muet: false },
     classement: { joueur: '', pseudo: '', attente: null },
   };
@@ -92,7 +92,7 @@ export function lireSauvegarde(texte: string | null): Sauvegarde {
   const totaux = objet(brut['totaux']);
   for (const c of COMPTEURS) s.totaux[c] = entier(totaux[c]);
   const appris = objet(brut['appris']);
-  s.appris = { ruee: entier(appris['ruee']), frein: entier(appris['frein']) };
+  s.appris = { ruee: entier(appris['ruee']), saut: entier(appris['saut']) };
   const cl = objet(brut['classement']);
   if (typeof cl['joueur'] === 'string' && /^[0-9a-f-]{36}$/.test(cl['joueur'])) s.classement.joueur = cl['joueur'];
   if (typeof cl['pseudo'] === 'string') s.classement.pseudo = cl['pseudo'].slice(0, 16);

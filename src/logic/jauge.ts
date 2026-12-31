@@ -21,12 +21,6 @@ export class Jauge {
     this.ajouter(B.choc * multiplicateur);
   }
 
-  /** Freiner laisse le prédateur se rapprocher, sans jamais suffire à se faire attraper. */
-  freiner(dt: number): void {
-    const { cout, plancher } = BALANCE.frein;
-    if (this.valeur > plancher) this.valeur = Math.max(plancher, this.valeur - cout * dt);
-  }
-
   ajouter(delta: number): void {
     this.valeur = Math.min(B.max, Math.max(0, this.valeur + delta));
   }

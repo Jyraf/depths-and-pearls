@@ -69,7 +69,7 @@ export class SceneJeu extends Phaser.Scene {
   /** Perles de la plongée déjà versées dans la réserve. */
   private versees = 0;
   private trouvailles: string[] = [];
-  private consigneVue: { geste: 'ruee' | 'frein'; y: number } | null = null;
+  private consigneVue: { geste: 'ruee' | 'saut'; y: number } | null = null;
   private trace = 0;
 
   private decor!: Decor;
@@ -165,7 +165,6 @@ export class SceneJeu extends Phaser.Scene {
       this.intro = Math.max(0, this.intro - dt);
       const p = this.partie;
       if (this.ctx.debug) p.invincible = this.ctx.debug.invincible;
-      p.freinTenu = this.commandes.freinTenu;
       const avant = p.defilement;
       const evenements = p.avancer(dt * this.reprise);
       this.defilementDecor += p.defilement - avant;
@@ -335,14 +334,14 @@ export class SceneJeu extends Phaser.Scene {
     for (const o of p.obstacles) {
       const y = o.yMonde - p.defilement;
       if (o.passe || y < p.joueur.y || y > E.hauteur - 60) continue;
-      const geste = o.def.genre === 'fissure' ? 'ruee' : o.def.convoi ? 'frein' : null;
+      const geste = o.def.genre === 'fissure' ? 'ruee' : o.def.convoi ? 'saut' : null;
       if (!geste) continue;
       if (this.consigneVue?.y !== o.yMonde) {
         if (appris[geste] >= 2) return null;
         appris[geste]++;
         this.consigneVue = { geste, y: o.yMonde };
       }
-      return geste === 'ruee' ? 'Bas : ruée !' : 'Haut : frein !';
+      return geste === 'ruee' ? 'Bas : ruée !' : 'Haut : salto !';
     }
     return null;
   }
@@ -353,9 +352,7 @@ export class SceneJeu extends Phaser.Scene {
     const avant = p.couloir;
     p.geste(g);
     if (g === 'ruee') this.ctx.son.effet('ruee');
-    else if (g === 'frein') {
-      if (p.frein > 0) this.ctx.son.effet('frein');
-    } else if (p.couloir !== avant) this.ctx.son.effet('couloir');
+    else if (p.couloir !== avant) this.ctx.son.effet('couloir');
   }
 
   /* -------------------------------------------------------------- Réactions */
@@ -406,6 +403,7 @@ export class SceneJeu extends Phaser.Scene {
         this.releve = 1.4;
         ui.annoncer(e.zone.nom, `Gare ${`à ${e.zone.predateur}`.replace('à le ', 'au ')} !`);
         break;
+      case 'saut': son.effet('saut'); break;
       case 'rencontre': {
         if (s.carnet.includes(e.id) || this.ctx.debug) break;
         const secret = SECRETS.find((x) => x.id === e.id)!;
@@ -539,10 +537,11 @@ export class SceneJeu extends Phaser.Scene {
     if (!enPlongee) return;
     n.x = p.joueur.x;
     n.y = p.joueur.y;
-    // Tête en bas ; il se penche en changeant de couloir et se met en travers pour freiner.
+    // Tête en bas ; il se penche en changeant de couloir et fait un salto vers nous en sautant.
     const { vx } = p.joueur;
     if (vx !== 0) this.cote = vx > 0 ? 1 : -1;
-    const penche = p.frein > 0 ? this.cote * 1.25 : Math.sign(vx) * 0.85;
+    const penche = Math.sign(vx) * 0.85;
+    const vol = p.saut > 0 ? 1 - p.saut / BALANCE.saut.duree : 0;
     this.cap += (Math.PI / 2 - penche - this.cap) * (1 - Math.exp(-(vx !== 0 ? 24 : 13) * dt));
     this.trace -= dt;
     if ((p.ruee > 0 || p.turbo > 0) && this.trace <= 0 && this.etat === 'jeu') {
@@ -551,7 +550,7 @@ export class SceneJeu extends Phaser.Scene {
     }
     const alpha = p.invincibilite > 0 && this.etat === 'jeu' ? 0.55 + 0.4 * Math.sin(this.horloge * 28) : 1;
     const avale = this.etat === 'capture' ? Phaser.Math.Clamp((this.capture - 0.3) * 4, 0, 1) : 0;
-    n.animer(dt, p.turbo > 0 || p.ruee > 0 ? 1 : p.frein > 0 ? 0 : 0.4, this.cap, alpha, p.bouclier || p.turbo > 0, avale);
+    n.animer(dt, p.turbo > 0 || p.ruee > 0 ? 1 : 0.4, this.cap, alpha, p.bouclier || p.turbo > 0, avale, vol, this.cote);
     this.bulles.setPosition(p.joueur.x + Math.cos(this.cap) * 56, p.joueur.y + Math.sin(this.cap) * 56);
   }
 

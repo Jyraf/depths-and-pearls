@@ -26,7 +26,6 @@ function piloter(p: Partie, duree: number, vu: (e: Evenement) => void = () => {}
     const prochaine = Math.min(...devant.map((o) => o.rangee));
     const rangee = devant.filter((o) => o.rangee === prochaine);
     const o = rangee[0];
-    p.freinTenu = false;
     if (o && p.turbo === 0) {
       const delai = (o.yMonde - demiHauteur(FORMES[o.def.genre]) - y - DEMI) / (vitesse(p.t) * PX);
       if (delai < 0.75) {
@@ -35,11 +34,8 @@ function piloter(p: Partie, duree: number, vu: (e: Evenement) => void = () => {}
         const cassable = (c: number): boolean => barrieres.some((b) => Math.abs(b.def.x - X[c]!) < 60) && !rangee.some((r) => r.def.genre !== 'fissure' && bouche(r, c));
         let but: number;
         if (o.def.convoi) {
-          but = o.def.convoi.sens > 0 ? 0 : 2;
-          if (delai < 0.3 && !libre(but)) {
-            if (p.frein === 0) p.geste('frein');
-            p.freinTenu = true;
-          }
+          but = p.couloir;
+          if (delai < 0.12 && p.saut === 0) p.geste('saut');
         } else {
           const ouverts = [0, 1, 2].filter((c) => libre(c) || cassable(c));
           but = ouverts.sort((a, b) => Math.abs(a - p.couloir) - Math.abs(b - p.couloir))[0]!;
@@ -111,7 +107,7 @@ describe('partie', () => {
       for (const e of p.avancer(1 / 60)) if (e.type === 'zone') zones.push(e.zone.id);
       if (p.metres > 3800 && p.metres < 3850 && p.turbo === 0) {
         calme = Math.min(calme, p.allure);
-        expect(p.obstacles.filter((o) => o.yMonde > 3778 * PX && o.yMonde < 3884 * PX)).toHaveLength(0);
+        expect(p.obstacles.filter((o) => o.yMonde > 3778 * PX && o.yMonde < 3945 * PX)).toHaveLength(0);
       }
     }
     expect(zones.slice(0, 3)).toEqual(['grottes', 'epaves', 'abysses']);
@@ -129,19 +125,39 @@ describe('partie', () => {
       expect(vus[0]).toBe(ruee ? 'brise' : 'choc');
     }
   });
-  it.each([0, 1, 2])('un convoi ne se passe pas sans freiner (couloir %i)', (couloir) => {
+  it.each([0, 1, 2])('un convoi ne se passe pas sans sauter (couloir %i)', (couloir) => {
     const p = partie(3, { parcours: [{ id: 'x', difficulte: 1, rangees: ['>>>'] }] });
     p.couloir = couloir;
     while (p.chocs === 0 && p.defilement < 1600) p.avancer(1 / 60);
     expect(p.chocs).toBe(1);
   });
-  it('freiner rapproche le prédateur mais ne fait pas perdre', () => {
+  it.each([['rrr', 'petits obstacles', 0], ['>>>', 'convoi', 0], ['ggg', 'gros obstacles', 1], ['bbb', 'barrière', 1]] as const)('un salto devant %s (%s) : %i choc', (rangee, _nom, chocs) => {
+    // Au plus lent comme au plus rapide.
+    for (const departMetres of [0, 9000]) {
+      const p = partie(3, { departMetres, parcours: [{ id: 'x', difficulte: 1, rangees: [rangee] }] });
+      const debut = p.obstacles[0]?.rangee ?? 1;
+      while (p.t < 400 && !p.obstacles.some((o) => o.rangee > debut && o.passe) && p.chocs === 0) {
+        const o = p.obstacles.find((q) => !q.passe);
+        if (o && o.yMonde - p.defilement - p.joueur.y < 100 && p.saut === 0) p.geste('saut');
+        p.avancer(1 / 60);
+      }
+      expect(p.chocs).toBe(chocs);
+    }
+  });
+  it('un salto demandé en l\'air attend le retour, une seule fois', () => {
     const p = partie(1, { parcours: [{ id: 'x', difficulte: 1, rangees: ['...'] }] });
-    p.freinTenu = true;
-    p.geste('frein');
-    for (let i = 0; i < 1200; i++) p.avancer(1 / 60);
-    expect(p.jauge.valeur).toBeLessThan(20);
-    expect(p.terminee).toBe(false);
+    let sauts = 0;
+    const avancer = (s: number): void => { for (let i = 0; i < s * 60; i++) sauts += p.avancer(1 / 60).filter((e) => e.type === 'saut').length; };
+    p.geste('saut');
+    avancer(0.3);
+    p.geste('saut');
+    avancer(1.5);
+    expect(sauts).toBe(1);
+    p.geste('saut');
+    avancer(0.65);
+    p.geste('saut');
+    avancer(2);
+    expect(sauts).toBe(3);
   });
   it('les perles suivent un chemin sans danger et rapportent', () => {
     const p = piloter(partie(4), 120);

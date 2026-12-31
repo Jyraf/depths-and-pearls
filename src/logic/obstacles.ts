@@ -19,6 +19,9 @@ export const FORMES = {
 
 export type Genre = keyof typeof FORMES;
 
+/** Petits obstacles par-dessus lesquels on peut sauter. */
+export const SAUTABLES: ReadonlySet<Genre> = new Set<Genre>(['boule', 'rocher', 'poisson']);
+
 export interface Obstacle {
   genre: Genre;
   x: number;
@@ -37,7 +40,7 @@ const X = BALANCE.couloirs;
  * Suite de rangées de 3 couloirs, de haut en bas :
  * `.` libre, `r` rocher ou petit obstacle, `g` gros obstacle, `a` obstacle long, `c` corniche (au bord),
  * `CC` grande corniche, `ff` poisson qui va et vient sur deux couloirs, `b` barrière à casser d'une ruée,
- * `>>>` ou `<<<` convoi de poissons qui traverse : freiner et passer par le couloir qu'il libère.
+ * `>>>` ou `<<<` convoi de poissons qui barre les trois couloirs : sauter par-dessus.
  */
 export interface Parcours {
   id: string;
@@ -49,10 +52,9 @@ export function miroir(rangee: string): string {
   return [...rangee].reverse().map((c) => (c === '>' ? '<' : c === '<' ? '>' : c)).join('');
 }
 
-/** Couloirs par lesquels une rangée peut se franchir (en cassant ou en freinant s'il le faut). */
+/** Couloirs par lesquels une rangée peut se franchir (en cassant ou en sautant s'il le faut). */
 export function couloirsOuverts(rangee: string): number[] {
-  if (rangee[0] === '>') return [0];
-  if (rangee[0] === '<') return [2];
+  if (rangee[0] === '>' || rangee[0] === '<') return [0, 1, 2];
   return [0, 1, 2].filter((i) => rangee[i] === '.' || rangee[i] === 'b');
 }
 

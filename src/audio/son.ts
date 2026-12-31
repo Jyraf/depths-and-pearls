@@ -2,7 +2,7 @@ import { BALANCE } from '../config/balance';
 import type { ZoneId } from '../data/zones';
 import { PARTITIONS, type Partition } from './partitions';
 
-export type Effet = 'perle' | 'grossePerle' | 'choc' | 'bouclier' | 'frole' | 'brise' | 'bonus' | 'turbo' | 'finTurbo' | 'encre' | 'ruee' | 'frein' | 'couloir'
+export type Effet = 'perle' | 'grossePerle' | 'choc' | 'bouclier' | 'frole' | 'brise' | 'bonus' | 'turbo' | 'finTurbo' | 'encre' | 'ruee' | 'saut' | 'couloir'
   | 'attrape' | 'croque' | 'zone' | 'decouverte' | 'clic' | 'achat' | 'refus' | 'compte' | 'record';
 type Couche = 'calme' | 'rythme' | 'panique';
 interface Reglages { musique: number; sons: number; muet: boolean }
@@ -222,9 +222,9 @@ export class Son {
         for (let i = 0; i < 3; i++) this.balayage(s, t + i * 0.16, 1250 - i * 180, 1150 - i * 180, 0.4, 0.16 - i * 0.04, 'sine');
         break;
       case 'ruee': this.souffle(s, t, 0.26, 0.24, 1100, 'bandpass'); break;
-      case 'frein':
-        this.souffle(s, t, 0.16, 0.3, 500, 'bandpass');
-        this.balayage(s, t, 300, 190, 0.18, 0.08, 'sine');
+      case 'saut':
+        this.souffle(s, t, 0.18, 0.34, 1400, 'bandpass');
+        this.balayage(s, t, 320, 720, 0.26, 0.1, 'sine');
         break;
       case 'couloir': this.souffle(s, t, 0.09, 0.12, 1700, 'bandpass'); break;
       case 'attrape':

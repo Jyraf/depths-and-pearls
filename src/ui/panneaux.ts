@@ -172,7 +172,7 @@ export const PANNEAUX: Record<NomPanneau, (o: Outils) => HTMLElement[]> = {
     };
     return [curseur('Musique', 'musique'), curseur('Bruitages', 'sons'), case_('Couper tout le son', 'muet'), case_('Réduire les secousses et les flashs', 'effetsReduits'),
       el('h3', { classe: 'rubrique', texte: 'Commandes' }),
-      el('p', { classe: 'aide' }, el('span', { classe: 'clavier', texte: 'Gauche / droite : changer de couloir. Bas : ruée, casse les barrières fissurées. Haut, maintenu : frein, laisse passer les bancs. Échap : pause.' }), el('span', { classe: 'doigt', texte: 'Glisse à gauche ou à droite : couloir. Vers le bas : ruée, casse les barrières fissurées. Vers le haut, sans lever le doigt : frein, laisse passer les bancs.' }))];
+      el('p', { classe: 'aide' }, el('span', { classe: 'clavier', texte: 'Gauche / droite : changer de couloir. Bas : ruée, casse les barrières fissurées. Haut : salto, saute les bancs et les petits obstacles. Échap : pause.' }), el('span', { classe: 'doigt', texte: 'Glisse à gauche ou à droite : couloir. Vers le bas : ruée, casse les barrières fissurées. Vers le haut : salto, saute les bancs et les petits obstacles. Un geste, un mouvement : relève le doigt entre deux.' }))];
   },
 };
 

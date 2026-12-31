@@ -3,13 +3,13 @@ import { SECRETS } from '../data/secrets';
 import { ZONES, type Zone } from '../data/zones';
 import type { Alea } from './alea';
 import { Jauge } from './jauge';
-import { FORMES, PX, couloirsOuverts, demiHauteur, ecart, miroir, obstaclesRangee, type Obstacle, type Parcours } from './obstacles';
+import { FORMES, PX, SAUTABLES, couloirsOuverts, demiHauteur, ecart, miroir, obstaclesRangee, type Obstacle, type Parcours } from './obstacles';
 import { profondeur, tempsPour, vitesse } from './vitesse';
 
 const { joueur: J, ecran: E, jauge: BJ, couloirs: X, parcours: P, perles: BP, bonus: BB, continuer: BC, titanic: T, convoi: V } = BALANCE;
 const PAS_MAX = 1 / 60;
 
-export type Geste = 'gauche' | 'droite' | 'ruee' | 'frein';
+export type Geste = 'gauche' | 'droite' | 'ruee' | 'saut';
 export type Bonus = 'bouclier' | 'aimant' | 'turbo' | 'encre';
 
 export interface ObstacleActif {
@@ -35,6 +35,7 @@ export type Evenement =
   | { type: 'perle'; x: number; y: number; valeur: number }
   | { type: 'bonus'; bonus: Bonus }
   | { type: 'zone'; zone: Zone }
+  | { type: 'saut' }
   | { type: 'rencontre'; id: string }
   | { type: 'finTurbo' }
   | { type: 'attrape' };
@@ -62,9 +63,8 @@ export class Partie {
   readonly joueur = { x: X[1] as number, y: J.y as number, vx: 0, vy: 0 };
   couloir = 1;
   ruee = 0;
-  frein = 0;
-  /** Geste de frein maintenu (touche ou doigt). */
-  freinTenu = false;
+  /** Temps restant en l'air. */
+  saut = 0;
   obstacles: ObstacleActif[] = [];
   perlesPosees: Perle[] = [];
   bonusPoses: BonusActif[] = [];
@@ -89,7 +89,10 @@ export class Partie {
   private zoneCourante: Zone;
   private prochainY: number;
   private prochainBonus: number = BB.premier;
-  private freinage = false;
+  private repos = 0;
+  private sautDemande = 0;
+  /** Dernière rangée survolée : on ne la heurte plus en retombant. */
+  private survolee = -1;
   private recents: string[] = [];
   private rangee = 0;
   private derniereRangee = -1;
@@ -154,11 +157,8 @@ export class Partie {
     else if (g === 'droite') this.couloir = Math.min(2, this.couloir + 1);
     else if (g === 'ruee') {
       this.ruee = BALANCE.ruee.duree;
-      this.frein = 0;
-    } else if (this.turbo === 0) {
-      this.frein = BALANCE.frein.duree;
-      this.ruee = 0;
-    }
+      this.saut = this.sautDemande = 0;
+    } else if (this.turbo === 0) this.sautDemande = BALANCE.saut.memoire;
   }
 
   avancer(dt: number): Evenement[] {
@@ -173,7 +173,7 @@ export class Partie {
     this.terminee = false;
     this.jauge.valeur = BC.jauge;
     this.invincibilite = BC.invincibilite;
-    this.turbo = this.frein = this.ruee = 0;
+    this.turbo = this.saut = this.sautDemande = this.ruee = 0;
     this.compteurs.continues++;
     this.degager(BC.degagement);
   }
@@ -181,7 +181,7 @@ export class Partie {
   /** Part de la vitesse normale à laquelle on descend. */
   get allure(): number {
     const calme = this.metres > T.debut && this.metres < T.fin ? T.allure : 1;
-    return this.turbo > 0 ? BB.turbo.facteur * calme : this.frein > 0 ? BALANCE.frein.facteur : calme;
+    return this.turbo > 0 ? BB.turbo.facteur * calme : calme;
   }
 
   private pas(dt: number, evenements: Evenement[]): void {
@@ -198,7 +198,7 @@ export class Partie {
       }
     }
     this.jauge.avancer(dt);
-    this.deplacer(dt);
+    this.deplacer(dt, evenements);
     this.generer(dt);
     this.ramasser(dt, evenements);
     this.collisions(evenements);
@@ -220,21 +220,28 @@ export class Partie {
     }
   }
 
-  private deplacer(dt: number): void {
-    const { ruee: R, frein: F } = BALANCE;
+  private deplacer(dt: number, evenements: Evenement[]): void {
+    const { ruee: R, saut: S } = BALANCE;
     const p = this.joueur;
-    if (this.frein > 0) this.jauge.freiner(dt);
     this.ruee = Math.max(0, this.ruee - dt);
-    this.frein = Math.max(0, this.frein - dt);
-    if (this.freinTenu && this.freinage && this.frein === 0 && this.ruee === 0 && this.turbo === 0) this.frein = dt;
-    this.freinage = this.frein > 0;
+    this.repos = Math.max(0, this.repos - dt);
+    if (this.saut > 0) {
+      this.saut = Math.max(0, this.saut - dt);
+      if (this.saut === 0) this.repos = S.repos;
+    }
+    if (this.sautDemande > 0 && this.saut === 0 && this.repos === 0) {
+      this.saut = S.duree;
+      this.sautDemande = this.ruee = 0;
+      evenements.push({ type: 'saut' });
+    }
+    this.sautDemande = Math.max(0, this.sautDemande - dt);
     const reste = X[this.couloir]! - p.x;
     const pas = Math.min(Math.abs(reste), J.lateral * this.perso.agilite * dt) * Math.sign(reste);
     p.x += pas;
     p.vx = pas / dt;
-    const cible = J.y + (this.ruee > 0 ? R.avancee : this.frein > 0 ? -F.recul : 0);
+    const cible = J.y + (this.ruee > 0 ? R.avancee : 0);
     const avant = p.y;
-    p.y += (cible - p.y) * (1 - Math.exp(-(this.ruee > 0 ? R.taux : F.taux) * dt));
+    p.y += (cible - p.y) * (1 - Math.exp(-(this.ruee > 0 ? R.taux : S.retour) * dt));
     p.vy = (p.y - avant) / dt;
   }
 
@@ -366,7 +373,7 @@ export class Partie {
     else if (type === 'aimant') this.aimant = BB.aimant.duree + BB.aimant.parNiveau * n.aimant;
     else if (type === 'turbo') {
       this.turbo = BB.turbo.duree + BB.turbo.parNiveau * n.turbo;
-      this.frein = 0;
+      this.saut = this.sautDemande = 0;
       this.compteurs.turbos++;
     } else this.jauge.ajouter(BB.encre.jauge + BB.encre.parNiveau * n.encre);
   }
@@ -377,8 +384,8 @@ export class Partie {
     if (!convoi) return x;
     const reste = o.arrivee === undefined ? (o.yMonde - this.defilement - J.y) / (vitesse(this.t) * PX) : o.arrivee - this.t;
     if (o.arrivee === undefined && reste <= V.verrou) o.arrivee = this.t + reste;
-    // À l'arrivée normale du joueur, le dernier poisson bouche encore le couloir d'où vient le convoi.
-    const place = X[0] + convoi.rang * V.espacement - reste * V.vitesse;
+    // Quand le joueur arrive, la file est centrée et barre les trois couloirs.
+    const place = E.largeur / 2 + (convoi.rang - (V.poissons - 1) / 2) * V.espacement - reste * V.vitesse;
     return convoi.sens > 0 ? place : E.largeur - place;
   }
 
@@ -399,7 +406,8 @@ export class Partie {
           this.derniereRangee = o.rangee;
           if (barriere) this.compteurs.barrieres++;
           evenements.push({ type: 'brise', x: o.x, y: o.yMonde - this.defilement });
-        } else if (!this.invincible && this.invincibilite === 0) {
+        } else if (SAUTABLES.has(o.def.genre) && (this.saut > 0 || this.survolee === o.rangee)) this.survolee = o.rangee;
+        else if (!this.invincible && this.invincibilite === 0) {
           this.choc(o, evenements);
           if (this.terminee) return;
         } else o.touche = true;

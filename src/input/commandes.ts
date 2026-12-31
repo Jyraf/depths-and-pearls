@@ -2,73 +2,57 @@ import type { Geste } from '../logic/partie';
 
 const TOUCHES: Record<string, Geste> = {
   ArrowLeft: 'gauche', KeyA: 'gauche', ArrowRight: 'droite', KeyD: 'droite',
-  ArrowDown: 'ruee', KeyS: 'ruee', Space: 'ruee', ArrowUp: 'frein', KeyW: 'frein',
+  ArrowDown: 'ruee', KeyS: 'ruee', Space: 'ruee', ArrowUp: 'saut', KeyW: 'saut',
 };
-/** Course du doigt (px logiques) pour un geste, puis pour en enchaîner un autre sans lever le doigt. */
-const COURSE = { premiere: 26, suivante: 80 };
+/** Course du doigt (px logiques, l'écran en fait 540 de large) qui déclenche un geste. */
+export const COURSE = 20;
+
+/** Geste dessiné par un déplacement du doigt, ou null s'il est trop court. */
+export function lireGeste(dx: number, dy: number): Geste | null {
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < COURSE) return null;
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'droite' : 'gauche';
+  return dy > 0 ? 'ruee' : 'saut';
+}
 
 /** Clavier (touches physiques, donc AZERTY et QWERTY) et glissements tactiles. */
 export class Commandes {
-  private readonly enfoncees = new Set<string>();
-  private doigt: number | null = null;
-  private dernier = { x: 0, y: 0 };
-  private course = { x: 0, y: 0 };
-  private dernierGeste: Geste | null = null;
+  /** Point de départ de chaque doigt posé ; retiré dès que son geste est parti : il faut le relever pour en refaire un. */
+  private readonly doigts = new Map<number, { x: number; y: number }>();
 
   constructor(private readonly zone: HTMLElement, private readonly geste: (g: Geste) => void, signal: AbortSignal) {
     const o = { signal };
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement) return;
       if (e.code.startsWith('Arrow') && !zone.querySelector('.ecran:not([hidden])')) e.preventDefault();
-      this.enfoncees.add(e.code);
       const geste = TOUCHES[e.code];
       if (geste && !e.repeat) this.geste(geste);
     }, o);
-    window.addEventListener('keyup', (e) => this.enfoncees.delete(e.code), o);
     window.addEventListener('blur', () => this.relacher(), o);
     window.addEventListener('pointerdown', (e) => {
-      if (this.doigt !== null || (e.target instanceof Element && e.target.closest('button, label, input, .ecran'))) return;
-      this.doigt = e.pointerId;
-      this.dernier = { x: e.clientX, y: e.clientY };
-      this.course = { x: 0, y: 0 };
-      this.dernierGeste = null;
+      if (e.target instanceof Element && e.target.closest('button, label, input, .ecran')) return;
+      this.doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }, o);
-    window.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== this.doigt) return;
-      const echelle = 540 / this.zone.clientWidth;
-      this.reconnaitre((e.clientX - this.dernier.x) * echelle, (e.clientY - this.dernier.y) * echelle);
-      this.dernier = { x: e.clientX, y: e.clientY };
+    window.addEventListener('pointermove', (e) => this.suivre(e), o);
+    window.addEventListener('pointerup', (e) => {
+      // Un coup très bref peut n'avoir bougé qu'au moment de se lever.
+      this.suivre(e);
+      this.doigts.delete(e.pointerId);
     }, o);
-    const fin = (e: PointerEvent): void => {
-      if (e.pointerId !== this.doigt) return;
-      this.doigt = null;
-      this.dernierGeste = null;
-    };
-    window.addEventListener('pointerup', fin, o);
-    window.addEventListener('pointercancel', fin, o);
+    window.addEventListener('pointercancel', (e) => this.doigts.delete(e.pointerId), o);
   }
 
   /** Le geste part dès que le doigt a assez bougé, sans attendre qu'il se lève. */
-  private reconnaitre(dx: number, dy: number): void {
-    this.course.x += dx;
-    this.course.y += dy;
-    const { x, y } = this.course;
-    const geste: Geste = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'droite' : 'gauche') : y > 0 ? 'ruee' : 'frein';
-    const seuil = geste === this.dernierGeste ? COURSE.suivante : COURSE.premiere;
-    if (Math.max(Math.abs(x), Math.abs(y)) < seuil) return;
-    this.course = { x: 0, y: 0 };
-    // Un frein tenu le reste tant que le doigt ne part pas ailleurs.
-    if (geste !== 'frein' || this.dernierGeste !== 'frein') this.geste(geste);
-    this.dernierGeste = geste;
-  }
-
-  get freinTenu(): boolean {
-    return this.enfoncees.has('ArrowUp') || this.enfoncees.has('KeyW') || (this.doigt !== null && this.dernierGeste === 'frein');
+  private suivre(e: PointerEvent): void {
+    const depart = this.doigts.get(e.pointerId);
+    if (!depart) return;
+    const echelle = 540 / this.zone.clientWidth;
+    const geste = lireGeste((e.clientX - depart.x) * echelle, (e.clientY - depart.y) * echelle);
+    if (!geste) return;
+    this.doigts.delete(e.pointerId);
+    this.geste(geste);
   }
 
   relacher(): void {
-    this.enfoncees.clear();
-    this.doigt = null;
-    this.dernierGeste = null;
+    this.doigts.clear();
   }
 }

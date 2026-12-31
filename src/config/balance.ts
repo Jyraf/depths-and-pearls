@@ -13,11 +13,11 @@ export const BALANCE = {
     demiLargeur: 17,
     demiHauteur: 17,
     /** Vitesse latérale (px/s) d'un changement de couloir, multipliée par l'agilité du personnage. */
-    lateral: 1250,
+    lateral: 1700,
   },
   ruee: { duree: 0.5, avancee: 125, taux: 18 },
-  /** Le frein dure au moins `duree`, puis tant que le geste est tenu ; le prédateur gagne du terrain. */
-  frein: { duree: 0.5, facteur: 0.3, recul: 40, taux: 9, cout: 12, plancher: 5 },
+  /** Salto par-dessus les petits obstacles. `repos` : temps au sol avant le suivant ; `memoire` : un geste fait trop tôt part dès que possible. */
+  saut: { duree: 0.7, repos: 0.12, memoire: 0.22, retour: 9 },
 
   jauge: {
     max: 100,
@@ -72,7 +72,7 @@ export const BALANCE = {
   continuer: { prix: 100, delai: 5, jauge: 60, invincibilite: 3, degagement: 1100 },
 
   /** Passage au ralenti devant le Titanic, sans obstacle. */
-  titanic: { metres: 3821, debut: 3778, fin: 3915, allure: 0.62 },
+  titanic: { metres: 3821, debut: 3778, fin: 3945, allure: 0.62 },
   /** Sous la croûte, un monde imaginaire différent tous les 2 500 m. */
   imaginaires: { debut: 10900, duree: 2500 },
   /** Écart minimal entre deux curiosités, en mètres. */

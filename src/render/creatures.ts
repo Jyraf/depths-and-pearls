@@ -77,30 +77,31 @@ class Cou {
     return [...this.contours, ...this.anneaux, this.tete];
   }
 
-  animer(dt: number, x: number, y: number, cap: number, phase: number, net: boolean): void {
-    let px = x + Math.cos(cap) * 26;
-    let py = y + Math.sin(cap) * 26;
+  animer(dt: number, x: number, y: number, cap: number, phase: number, net: boolean, tour: number, taille0: number): void {
+    const pas = 8.6 * taille0;
+    let px = x + Math.cos(cap) * 26 * taille0;
+    let py = y + Math.sin(cap) * 26 * taille0;
     let angle = cap;
     this.points.forEach((p, i) => {
       const onde = Math.sin(phase * 0.8 - i * 0.55) * 0.16;
-      const vx = px + Math.cos(cap + onde) * 8.6;
-      const vy = py + Math.sin(cap + onde) * 8.6;
+      const vx = px + Math.cos(cap + onde) * pas;
+      const vy = py + Math.sin(cap + onde) * pas;
       const suivi = net ? 1 : 1 - Math.exp(-(34 - i * 2.4) * dt);
       p.x += (vx - p.x) * suivi;
       p.y += (vy - p.y) * suivi;
       // Les vertèbres gardent leur écart.
       const d = Math.hypot(p.x - px, p.y - py) || 1;
-      p.x = px + ((p.x - px) / d) * 8.6;
-      p.y = py + ((p.y - py) / d) * 8.6;
+      p.x = px + ((p.x - px) / d) * pas;
+      p.y = py + ((p.y - py) / d) * pas;
       angle = Math.atan2(p.y - py, p.x - px);
       px = p.x;
       py = p.y;
-      const taille = i < 4 ? 1 : 0.9;
+      const taille = (i < 4 ? 1 : 0.9) * taille0;
       this.contours[i]!.setPosition(grille(p.x), grille(p.y)).setScale(ZOOM * taille);
       this.anneaux[i]!.setPosition(grille(p.x), grille(p.y)).setScale(ZOOM * taille);
     });
-    const { n, sens } = cran(angle);
-    this.tete.setPosition(grille(px), grille(py)).setFrame(`tete${n}`).scaleX = ZOOM * sens;
+    const { n, sens } = cran(angle - tour);
+    this.tete.setPosition(grille(px), grille(py)).setFrame(`tete${n}`).setRotation(tour).setScale(ZOOM * sens * taille0, ZOOM * taille0);
   }
 
   detruire(): void {
@@ -115,6 +116,7 @@ export class Nageur {
   private readonly halo: Phaser.GameObjects.Image;
   private readonly bulle: Phaser.GameObjects.Image;
   private corps: Phaser.GameObjects.Image | null = null;
+  private ombre: Phaser.GameObjects.Image | null = null;
   private cou: Cou | null = null;
   private phase = 0;
   private net = true;
@@ -126,8 +128,10 @@ export class Nageur {
 
   habiller(cle: string, girafe: boolean): void {
     this.corps?.destroy();
+    this.ombre?.destroy();
     this.cou?.detruire();
     this.corps = this.scene.add.image(0, 0, cle, 'c18_0').setScale(ZOOM).setDepth(this.z).setVisible(false);
+    this.ombre = this.scene.add.image(0, 0, cle, 'c18_0').setDepth(this.z - 1.2).setTint(0x100830).setVisible(false);
     this.cou = girafe ? new Cou(this.scene, cle, this.z) : null;
     this.montrer(false);
   }
@@ -141,7 +145,9 @@ export class Nageur {
     this.halo.setVisible(visible);
     this.corps?.setVisible(visible);
     for (const p of this.cou?.pieces ?? []) p.setVisible(visible);
-    if (!visible) this.bulle.setVisible(false);
+    if (visible) return;
+    this.bulle.setVisible(false);
+    this.ombre?.setVisible(false);
   }
 
   /** Image rémanente laissée derrière lui pendant une ruée ou un turbo. */
@@ -152,15 +158,22 @@ export class Nageur {
     this.scene.tweens.add({ targets: trace, alpha: 0, y: trace.y - 70, duration: 240, onComplete: () => trace.destroy() });
   }
 
-  animer(dt: number, effort: number, cap: number, alpha: number, protege: boolean, avale: number): void {
+  /** `vol` : avancée du salto, de 0 à 1 (0 : pas de saut) ; `cote` : sens de rotation. */
+  animer(dt: number, effort: number, cap: number, alpha: number, protege: boolean, avale: number, vol: number, cote: number): void {
     this.phase = (this.phase + dt * (5 + effort * 9)) % (TOUR * 60);
     const { n, sens } = cran(cap);
     const x = grille(this.x);
     const y = grille(this.y);
     this.halo.setPosition(x, y);
     this.bulle.setPosition(x, y).setVisible(protege && avale < 1).setFrame(`protege${Math.floor(this.phase) % 4}`);
-    this.corps?.setPosition(x, y).setFrame(`c${n}_${etape(this.phase, 8)}`).setAlpha(alpha).setScale(ZOOM * sens * (1 - avale), ZOOM * (1 - avale));
-    this.cou?.animer(dt, x, y, cap, this.phase, this.net);
+    // Le salto rapproche le plongeur de nous : il grossit et son ombre se détache dessous.
+    const hauteur = Math.sin(Math.PI * vol);
+    const taille = (1 + 0.42 * hauteur) * (1 - avale);
+    const tour = -cote * Math.PI * 2 * vol * vol * (3 - 2 * vol);
+    const image = `c${n}_${etape(this.phase, 8)}`;
+    this.corps?.setPosition(x, y).setFrame(image).setAlpha(alpha).setRotation(tour).setScale(ZOOM * sens * taille, ZOOM * taille);
+    this.ombre?.setVisible(vol > 0).setPosition(grille(x + 16 * hauteur), grille(y + 46 * hauteur)).setFrame(image).setAlpha(0.4).setRotation(tour).setScale(ZOOM * sens * 0.9, ZOOM * 0.9);
+    this.cou?.animer(dt, x, y, cap + tour, this.phase, this.net, tour, 1 + 0.42 * hauteur);
     for (const p of this.cou?.pieces ?? []) p.setAlpha(avale > 0 ? 1 - avale : alpha);
     this.net = false;
   }
